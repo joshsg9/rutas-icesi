@@ -247,9 +247,9 @@ function buildSteps(path,destP){const simp=simplify(path,6);const c=cum(path);co
   steps.push({turn,len,startS,at:a,lm,head});prevHead=head}
  // merge tiny straight steps
  const out=[];for(const s of steps){const last=out[out.length-1];if(last&&(s.turn==='recto'||s.turn.startsWith('lig'))&&s.len<18){last.len+=s.len;continue}out.push(s)}
- out.forEach((s,i)=>{const dist=m(s.len);const lm=s.lm?` ${['Edificios','Auditorios'].includes(s.lm.cat)?'junto al':'por'} ${s.lm.name}`:'';
+ out.forEach((s,i)=>{const dist=m(s.len);const lm=s.lm?` cerca de ${s.lm.name}`:'';
   if(i===0){s.text=`Camina ${dist} m siguiendo la línea azul`;s.hint=s.lm?`Pasarás${lm}.`:'Sigue la línea azul.'}
-  else{const v={der:'Gira a la derecha',izq:'Gira a la izquierda',ligder:'Mantente a la derecha',ligizq:'Mantente a la izquierda',vuelta:'Da la vuelta',recto:'Sigue derecho'}[s.turn];s.text=`${v} y avanza ${dist} m`;s.hint=s.lm?`Vas${lm}.`:'Sigue la línea azul.'}});
+  else{const v={der:'Gira a la derecha',izq:'Gira a la izquierda',ligder:'Mantente a la derecha',ligizq:'Mantente a la izquierda',vuelta:'Da la vuelta',recto:'Sigue derecho'}[s.turn];s.text=`${v} y avanza ${dist} m`;s.hint=s.lm?`Pasas${lm}.`:'Sigue la línea azul.'}});
  out.push({turn:'fin',startS:c[c.length-1]-1,text:`Llegaste a ${destP.name}`,hint:destP.sub,at:path[path.length-1]});
  return out}
 function cardinal(h){/* map north-up: y down */const deg=(Math.atan2(Math.cos(h),-Math.sin(h))*180/Math.PI+360)%360;/*0=N*/const d=((Math.atan2(Math.sin(h),Math.cos(h))*180/Math.PI)+450)%360;const n=['el norte','el nororiente','el oriente','el suroriente','el sur','el suroccidente','el occidente','el noroccidente'];return n[Math.round(d/45)%8]}
