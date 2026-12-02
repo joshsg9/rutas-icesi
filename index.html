@@ -95,6 +95,9 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit;paddin
 .instr small{color:var(--mut);font-size:13.5px;display:block;margin-top:4px}
 .prog{height:5px;background:#E6E9F2;border-radius:3px;overflow:hidden;margin:4px 0 16px}
 .prog i{display:block;height:100%;background:var(--blue);width:0;transition:width .4s}
+.satattr{position:absolute;left:6px;bottom:4px;font-size:9px;color:#fff;text-shadow:0 0 3px #000;z-index:3;pointer-events:none;display:none}.satmode-on .satattr{display:block}
+.fab.satbtn.on{background:var(--blue);color:#fff}
+svg.map.sat .base>*:not(text):not(g),svg.map.sat .base>g[filter]{opacity:0}svg.map.sat .base>text{fill:#fff!important;paint-order:stroke;stroke:#000;stroke-width:2px}
 .fab{position:absolute;right:16px;z-index:4;width:46px;height:46px;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(20,24,43,.16);display:grid;place-items:center;color:var(--blue)}
 .gpsbadge{position:absolute;left:16px;z-index:4;background:#fff;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:600;box-shadow:0 3px 12px rgba(20,24,43,.12);display:flex;align-items:center;gap:6px}
 .dotc{width:8px;height:8px;border-radius:50%;background:#aaa}
@@ -230,7 +233,7 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}table.t td,table.t 
 </section>
 
 <!-- MAPA (zoom interactivo) -->
-<section class="screen" id="s-mapz">
+<section class="screen" id="s-mapz"><button class="fab satbtn" style="top:calc(96px + env(safe-area-inset-top))" onclick="toggleSat()" title="Satélite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
  <div class="mapwrap" id="mw-map"></div>
  <div class="navtop"><button class="back" style="box-shadow:none;background:#EEF2FF;color:var(--blue)" onclick="go('map')" aria-label="Volver">‹</button><div><b id="mz-title">Mapa del campus</b><small>Arrastra y pellizca · toca un lugar</small></div></div>
  <div class="legendbar" id="legend"><span><i style="background:#2F5D8A"></i>Edificio</span><span><i style="background:#E8833A"></i>Cafetería</span><span><i style="background:#3B7DD8"></i>Parqueadero</span><span><i style="background:#1F8A5B"></i>Portería</span><span><i style="background:#86C784"></i>Canchas</span><span><i style="background:#9B6A3C"></i>Caballerizas</span></div>
@@ -279,7 +282,7 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}table.t td,table.t 
  <div class="mapwrap" id="mw-nav"></div>
  <div class="navtop"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8z"/></svg></div><div style="min-width:0"><b id="nav-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hacia…</b><small id="nav-sub">…</small></div><button class="x" onclick="confirmExit()" aria-label="Terminar ruta">✕</button></div>
  <div class="gpsbadge" id="gpsbadge" style="top:calc(92px + env(safe-area-inset-top))"><span class="dotc" id="gpsdot"></span><span id="gpstxt">GPS</span></div>
- <button class="fab" style="top:calc(92px + env(safe-area-inset-top))" onclick="recenter()" title="Centrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>
+ <button class="fab satbtn" style="top:calc(146px + env(safe-area-inset-top))" onclick="toggleSat()" title="Satélite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg></button><button class="fab" style="top:calc(92px + env(safe-area-inset-top))" onclick="recenter()" title="Centrar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>
  <div class="sheet" style="padding-top:18px">
   <div class="prog"><i id="nav-prog"></i></div>
   <div class="instr"><div class="arrow" id="nav-arrow"></div><div><b id="nav-instr">…</b><small id="nav-hint"></small></div></div>
@@ -384,7 +387,18 @@ const ARROWS={recto:'M12 20V5M6 11l6-6 6 6',der:'M6 20v-7a4 4 0 0 1 4-4h9M15 5l4
 function arrowSvg(t){return`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${ARROWS[t]||ARROWS.recto}"/></svg>`}
 
 /* ---------- mapa con pan/zoom ---------- */
-function makeMap(container){container.innerHTML=mapSVG().replace('<svg ','<svg class="map" ');const svg=container.querySelector('svg');svg.setAttribute('width',644);svg.setAttribute('height',580);
+let SAT=store.get('sat',false);const MAPS=[];
+function xfInv(p){const k=XF.a*XF.a+XF.b*XF.b,dx=p[0]-XF.qm[0],dy=p[1]-XF.qm[1];const x=(XF.a*dx+XF.b*dy)/k+XF.pm[0],y=(-XF.b*dx+XF.a*dy)/k+XF.pm[1];const R=6378137,o=XF.o;return[o[0]-y/R*180/Math.PI,o[1]+x/(R*Math.cos(o[0]*Math.PI/180))*180/Math.PI]}
+function fillSat(svg){const g=svg.querySelector('.satl');if(!g||g.childNodes.length||!XF)return;const z=19,n=2**z;const corners=[[-40,-40],[684,-40],[-40,620],[684,620]].map(xfInv);
+ const tx=l=>(l+180)/360*n,ty=la=>{const r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n},tlon=x=>x/n*360-180,tlat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI;
+ const xs=corners.map(c=>tx(c[1])),ys=corners.map(c=>ty(c[0]));const x0=Math.floor(Math.min(...xs)),x1=Math.floor(Math.max(...xs)),y0=Math.floor(Math.min(...ys)),y1=Math.floor(Math.max(...ys));
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const m0=applyXF(tlat(y),tlon(x)),m1=applyXF(tlat(y),tlon(x+1)),m2=applyXF(tlat(y+1),tlon(x));
+  const c=[m0,m1,m2,applyXF(tlat(y+1),tlon(x+1))];if(c.every(p=>p[0]<-20)||c.every(p=>p[0]>664)||c.every(p=>p[1]<-20)||c.every(p=>p[1]>600))continue;
+  const im=document.createElementNS('http://www.w3.org/2000/svg','image');im.setAttribute('href',`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`);im.setAttribute('width',1.004);im.setAttribute('height',1.004);im.setAttribute('preserveAspectRatio','none');
+  im.setAttribute('transform',`matrix(${m1[0]-m0[0]} ${m1[1]-m0[1]} ${m2[0]-m0[0]} ${m2[1]-m0[1]} ${m0[0]} ${m0[1]})`);g.appendChild(im)}}
+function applySat(svg){svg.classList.toggle('sat',SAT);if(SAT)fillSat(svg);const g=svg.querySelector('.satl');if(g)g.style.display=SAT?'':'none';const c=svg.parentNode;if(c)c.classList.toggle('satmode-on',SAT)}
+function toggleSat(){SAT=!SAT;store.set('sat',SAT);MAPS.forEach(applySat);document.querySelectorAll('.satbtn').forEach(b=>b.classList.toggle('on',SAT));toast(SAT?'Vista satelital':'Vista de mapa')}
+function makeMap(container){container.innerHTML=mapSVG().replace('<svg ','<svg class="map" ');const svg=container.querySelector('svg');svg.setAttribute('width',644);svg.setAttribute('height',580);{const base=document.createElementNS('http://www.w3.org/2000/svg','g');base.setAttribute('class','base');while(svg.firstChild)base.appendChild(svg.firstChild);const sg=document.createElementNS('http://www.w3.org/2000/svg','g');sg.setAttribute('class','satl');svg.appendChild(sg);svg.appendChild(base)}const at=document.createElement('div');at.className='satattr';at.textContent='Imágenes © Esri, Maxar, Earthstar Geographics';container.appendChild(at);MAPS.push(svg);if(SAT)applySat(svg);
  const ov=document.createElementNS('http://www.w3.org/2000/svg','g');svg.appendChild(ov);
  const st={s:1,x:0,y:0,svg,ov,container,follow:false};
  const clampV=()=>{const W=container.clientWidth,H=container.clientHeight;if(!W||!H)return;const M=36,pt=M+(st.padT||0),pb=M+(st.padB?st.padB():0);const minS=st.loose?W/644:Math.max((W-2*M)/644,(H-pt-pb)/580);if(st.s<minS)st.s=minS;st.x=Math.min(M,Math.max(W-644*st.s-M,st.x));const lo=Math.min(pt,H-580*st.s-pb),hi=Math.max(pt,H-580*st.s-pb);st.y=Math.min(hi,Math.max(lo,st.y))};st.minS=()=>{const W=container.clientWidth,H=container.clientHeight,M=36;return st.loose?W/644:Math.max((W-2*M)/644,(H-2*M-(st.padT||0)-(st.padB?st.padB():0))/580)};
@@ -421,7 +435,7 @@ fitXF();
 /* ---------- GPS ---------- */
 let gpsWatch=null,gpsLast=null,gpsCb=null;
 function startGPS(cb){gpsCb=cb;if(gpsWatch!==null)return;if(!navigator.geolocation){setGpsBadge('Sin GPS','#E5484D');return}
- gpsWatch=navigator.geolocation.watchPosition(p=>{gpsLast={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};if(gpsCb)gpsCb(gpsLast)},e=>{setGpsBadge(e.code===1?'Permiso denegado':'Sin señal','#E5484D');if(gpsCb)gpsCb(null,e)},{enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
+ gpsWatch=navigator.geolocation.watchPosition(p=>{gpsLast={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};if(gpsCb)gpsCb(gpsLast)},e=>{setGpsBadge(e.code===1?'Permiso denegado':'Sin señal','#E5484D');if(cur==='detail'&&originId==='gps'&&!gpsLast){originId='p1';computeDetail();toast(e.code===1?'Sin permiso de ubicación: la ruta sale desde la Portería 1':'Sin señal GPS: la ruta sale desde la Portería 1',3200)}if(gpsCb)gpsCb(null,e)},{enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
 function stopGPS(){if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;gpsCb=null}
 const SHEET_DEFAULT='https://script.google.com/macros/s/AKfycbzrRKUMiXWHzZ92gGAJdLjFCszCOIMFM4sKgY1YdO2WpuOZf8jQ8B4pDJyYEeHDPnkZ/exec';
 function sheetURL(){return store.get('sheet','')||SHEET_DEFAULT}
@@ -521,7 +535,7 @@ const ORIGINS=[{id:'p1',name:'Portería 1'},{id:'p4',name:'Portería 4'},{id:'pe
 let originId=store.get('origin','p1');
 function inCampus(p){return p&&p[0]>5&&p[0]<640&&p[1]>5&&p[1]<575}
 function originPoint(){if(originId==='gps'){if(gpsLast&&XF){const p=applyXF(gpsLast.lat,gpsLast.lon);if(inCampus(p))return p;window._outside=true;return P('p1').p}return null}return P(originId).p}
-function openDetail(id){dest=P(id);if(mode==='gps'&&XF)originId='gps';const rec=store.get('recent',[]).filter(x=>x!==id);rec.unshift(id);store.set('recent',rec.slice(0,6));
+function openDetail(id){dest=P(id);if(mode==='gps'&&XF){originId='gps';clearTimeout(window._gpsFb);window._gpsFb=setTimeout(()=>{if(cur==='detail'&&originId==='gps'&&!gpsLast){originId='p1';computeDetail();toast('No llega la señal GPS: la ruta sale desde la Portería 1',3200)}},9000)}const rec=store.get('recent',[]).filter(x=>x!==id);rec.unshift(id);store.set('recent',rec.slice(0,6));
  go('detail');if(!mDetail){mDetail=makeMap($('mw-detail'));mDetail.loose=true}computeDetail();if(originId==='gps')startGPS(()=>{if(cur==='detail'&&!route)computeDetail()})}
 function setOrigin(v){originId=v;store.set('origin',v);if(v==='gps')startGPS(()=>{if(cur==='detail'&&!route)computeDetail()});computeDetail()}
 function detailInfo(p){if(p.id==='aud'||['teatrino','audsidoc','audmanuelita','audargos'].includes(p.id))return'En los letreros puede aparecer como Auditorio Sidoc, Manuelita, Cementos Argos o Teatrino: todos están en el edificio redondo.';
@@ -563,7 +577,7 @@ function setMode(m,silent){trip.mode=m;mode=m;store.set('mode',m);renderModeChip
  else{stopGPS();setGpsBadge(m==='sim'?'Simulación':'Por pasos','#2F5BEA')}
  if(m==='manual'){trip.manualS=trip.s}}
 function onGps(g){if(!trip||trip.mode!=='gps'||!g)return;if(!XF){setGpsBadge('Sin calibrar','#E8833A');return}
- const p=applyXF(g.lat,g.lon);const accU=g.acc/MPU;if(!inCampus(p)){setGpsBadge('Fuera del campus','#E8833A');return}setGpsBadge(`GPS ±${Math.round(g.acc)} m`,g.acc<15?'#1F8A5B':g.acc<35?'#E8833A':'#E5484D');
+ const p=applyXF(g.lat,g.lon);const accU=g.acc/MPU;if(!inCampus(p)){setGpsBadge('Fuera del campus','#E8833A');return}if(Math.hypot(p[0]-trip.dest.p[0],p[1]-trip.dest.p[1])<24){trip.gpsP=p;trip.nearDest=true}setGpsBadge(`GPS ±${Math.round(g.acc)} m`,g.acc<15?'#1F8A5B':g.acc<35?'#E8833A':'#E5484D');
  if(!trip.gpsP){trip.gpsP=p;if(Math.hypot(p[0]-trip.path[0][0],p[1]-trip.path[0][1])>20){recalc(p);trip.recalc--;trip.target=p;return}}else{const k=g.acc<12?.7:g.acc<25?.5:.35;trip.gpsP=[trip.gpsP[0]+(p[0]-trip.gpsP[0])*k,trip.gpsP[1]+(p[1]-trip.gpsP[1])*k]}
  trip.accU=accU;const pr=project(trip.path,trip.c,trip.gpsP,trip.s-40,trip.s+250);const offTol=Math.max(10,Math.min(accU*0.9,22));
  if(pr.d>offTol){if(!trip.offSince)trip.offSince=Date.now();const wait=pr.d>2.2*offTol?600:1500;if(Date.now()-trip.offSince>wait&&Date.now()-(trip.lastRecalc||0)>2000){trip.lastRecalc=Date.now();recalc(trip.gpsP,true)}trip.target=trip.gpsP}
@@ -582,7 +596,7 @@ function loop(){cancelAnimationFrame(raf);const tick=now=>{if(!trip)return;const
   const sp=project(trip.path,trip.c,trip.shown,trip.s-30,trip.s+30).s;const done=[];for(let i=0;i<trip.path.length&&trip.c[i]<sp;i++)done.push(trip.path[i]);const cp=pointAt(trip.path,trip.c,sp);done.push(cp);trip.done.setAttribute('points',ptsStr(done));trip.todo.setAttribute('points',ptsStr([cp,...trip.path.filter((_,i)=>trip.c[i]>sp)]));
   if(mNav.follow){const W=mNav.container.clientWidth,H=mNav.container.clientHeight;let tx=W/2-trip.shown[0]*mNav.s,ty=H*.42-trip.shown[1]*mNav.s;ty=Math.min(ty,96);mNav.x+=(tx-mNav.x)*Math.min(1,dt*3);mNav.y+=(ty-mNav.y)*Math.min(1,dt*3);mNav.apply()}
   updateInstr();
-  if(trip.L-trip.s<(trip.mode==='gps'?20:1.5)||(trip.mode==='gps'&&trip.gpsP&&Math.hypot(trip.gpsP[0]-trip.dest.p[0],trip.gpsP[1]-trip.dest.p[1])<24)){arrive();return}
+  if(trip.L-trip.s<(trip.mode==='gps'?20:1.5)||(trip.mode==='gps'&&trip.nearDest)||(trip.mode==='gps'&&trip.gpsP&&Math.hypot(trip.gpsP[0]-trip.dest.p[0],trip.gpsP[1]-trip.dest.p[1])<24)){arrive();return}
   raf=requestAnimationFrame(tick)};lastT=performance.now();raf=requestAnimationFrame(tick)}
 function lerpAng(a,b,k){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k}
 function updateInstr(){const st=trip.steps;let i=0;while(i+1<st.length&&st[i+1].startS-8<=trip.s)i++;
@@ -646,7 +660,7 @@ function setGpsBadge(t,c){$('gpstxt').textContent=t;$('gpsdot').style.background
  if(q.get('c')){store.set('calLocal',true);CAL=q.get('c').split('_').map(t=>{const[a,b,x,y]=t.split(',').map(Number);return{lat:a,lon:b,map:[x,y],acc:5}});store.set('cal',CAL);fitXF()}
  if(q.get('r')){store.set('needReg',true);store.set('part','');store.set('nombre','');store.set('obs','')}
  history.replaceState(null,'',location.pathname)}catch(e){}})();
-tabbar();setTimeout(()=>go(store.get('needReg',false)?'reg':'home'),1300);syncResults();
+document.querySelectorAll('.satbtn').forEach(b=>b.classList.toggle('on',SAT));tabbar();setTimeout(()=>go(store.get('needReg',false)?'reg':'home'),1300);syncResults();
 document.addEventListener('keydown',e=>{if(trip&&e.key==='ArrowRight'&&trip.mode==='manual')manualNext()});
 
 </script>
