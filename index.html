@@ -519,7 +519,7 @@ let mDetail=null;
 const ORIGINS=[{id:'p1',name:'Portería 1'},{id:'p4',name:'Portería 4'},{id:'pe',name:'Portería oriental'},{id:'gps',name:'Mi ubicación'}];
 let originId=store.get('origin','p1');
 function originPoint(){if(originId==='gps'){if(gpsLast&&XF){return applyXF(gpsLast.lat,gpsLast.lon)}return null}return P(originId).p}
-function openDetail(id){dest=P(id);const rec=store.get('recent',[]).filter(x=>x!==id);rec.unshift(id);store.set('recent',rec.slice(0,6));
+function openDetail(id){dest=P(id);if(mode==='gps'&&XF)originId='gps';const rec=store.get('recent',[]).filter(x=>x!==id);rec.unshift(id);store.set('recent',rec.slice(0,6));
  go('detail');if(!mDetail){mDetail=makeMap($('mw-detail'));mDetail.loose=true}computeDetail();if(originId==='gps')startGPS(()=>{if(cur==='detail'&&!route)computeDetail()})}
 function setOrigin(v){originId=v;store.set('origin',v);if(v==='gps')startGPS(()=>{if(cur==='detail'&&!route)computeDetail()});computeDetail()}
 function detailInfo(p){if(p.id==='aud'||['teatrino','audsidoc','audmanuelita','audargos'].includes(p.id))return'En los letreros puede aparecer como Auditorio Sidoc, Manuelita, Cementos Argos o Teatrino: todos están en el edificio redondo.';
@@ -562,7 +562,7 @@ function setMode(m,silent){trip.mode=m;mode=m;store.set('mode',m);renderModeChip
  if(m==='manual'){trip.manualS=trip.s}}
 function onGps(g){if(!trip||trip.mode!=='gps'||!g)return;if(!XF){setGpsBadge('Sin calibrar','#E8833A');return}
  const p=applyXF(g.lat,g.lon);const accU=g.acc/MPU;setGpsBadge(`GPS ±${Math.round(g.acc)} m`,g.acc<15?'#1F8A5B':g.acc<35?'#E8833A':'#E5484D');
- if(!trip.gpsP)trip.gpsP=p;else{const k=g.acc<12?.5:.3;trip.gpsP=[trip.gpsP[0]+(p[0]-trip.gpsP[0])*k,trip.gpsP[1]+(p[1]-trip.gpsP[1])*k]}
+ if(!trip.gpsP){trip.gpsP=p;if(Math.hypot(p[0]-trip.path[0][0],p[1]-trip.path[0][1])>20){recalc(p);trip.recalc--;trip.target=p;return}}else{const k=g.acc<12?.5:.3;trip.gpsP=[trip.gpsP[0]+(p[0]-trip.gpsP[0])*k,trip.gpsP[1]+(p[1]-trip.gpsP[1])*k]}
  trip.accU=accU;const pr=project(trip.path,trip.c,trip.gpsP,trip.s-25,trip.s+120);const offTol=Math.max(28,Math.min(accU*1.2,60));
  if(pr.d>offTol){if(!trip.offSince)trip.offSince=Date.now();if(Date.now()-trip.offSince>6000){recalc(trip.gpsP)}trip.target=trip.gpsP}
  else{trip.offSince=null;trip.s=Math.max(trip.s,pr.s);trip.target=pointAt(trip.path,trip.c,trip.s)}
