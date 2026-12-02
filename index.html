@@ -565,11 +565,11 @@ function setMode(m,silent){trip.mode=m;mode=m;store.set('mode',m);renderModeChip
 function onGps(g){if(!trip||trip.mode!=='gps'||!g)return;if(!XF){setGpsBadge('Sin calibrar','#E8833A');return}
  const p=applyXF(g.lat,g.lon);const accU=g.acc/MPU;if(!inCampus(p)){setGpsBadge('Fuera del campus','#E8833A');return}setGpsBadge(`GPS ±${Math.round(g.acc)} m`,g.acc<15?'#1F8A5B':g.acc<35?'#E8833A':'#E5484D');
  if(!trip.gpsP){trip.gpsP=p;if(Math.hypot(p[0]-trip.path[0][0],p[1]-trip.path[0][1])>20){recalc(p);trip.recalc--;trip.target=p;return}}else{const k=g.acc<12?.7:g.acc<25?.5:.35;trip.gpsP=[trip.gpsP[0]+(p[0]-trip.gpsP[0])*k,trip.gpsP[1]+(p[1]-trip.gpsP[1])*k]}
- trip.accU=accU;const pr=project(trip.path,trip.c,trip.gpsP,trip.s-40,trip.s+250);const offTol=Math.max(22,Math.min(accU*1.1,45));
- if(pr.d>offTol){if(!trip.offSince)trip.offSince=Date.now();if(Date.now()-trip.offSince>6000){recalc(trip.gpsP)}trip.target=trip.gpsP}
+ trip.accU=accU;const pr=project(trip.path,trip.c,trip.gpsP,trip.s-40,trip.s+250);const offTol=Math.max(10,Math.min(accU*0.9,22));
+ if(pr.d>offTol){if(!trip.offSince)trip.offSince=Date.now();const wait=pr.d>2.2*offTol?600:1500;if(Date.now()-trip.offSince>wait&&Date.now()-(trip.lastRecalc||0)>2000){trip.lastRecalc=Date.now();recalc(trip.gpsP,true)}trip.target=trip.gpsP}
  else{trip.offSince=null;trip.s=Math.max(trip.s,pr.s);trip.target=pr.d<9?pointAt(trip.path,trip.c,pr.s):trip.gpsP.slice()}
  trip.log.push([Date.now()-trip.t0,+trip.gpsP[0].toFixed(1),+trip.gpsP[1].toFixed(1),Math.round(g.acc)])}
-function recalc(from){trip.recalc++;trip.offSince=null;toast('Recalculando la ruta…');const path=astar(from,trip.dest.p),c=cum(path);const prevT=trip.me?trip.me.getAttribute('transform'):null;Object.assign(trip,{path,c,L:c[c.length-1],steps:buildSteps(path,trip.dest),s:0,stepI:0,manualS:0,_shown:0});trip.steps.forEach(s=>{if(s.turn==='fin')s.text='Llegaste a '+art(trip.dest)+trip.dest.name});trip.shown=from.slice(0,2);drawNav();if(prevT)trip.me.setAttribute('transform',prevT)}
+function recalc(from,quiet){trip.recalc++;trip.offSince=null;if(!quiet)toast('Recalculando la ruta…');const path=astar(from,trip.dest.p),c=cum(path);const prevT=trip.me?trip.me.getAttribute('transform'):null;Object.assign(trip,{path,c,L:c[c.length-1],steps:buildSteps(path,trip.dest),s:0,stepI:0,manualS:0,_shown:0});trip.steps.forEach(s=>{if(s.turn==='fin')s.text='Llegaste a '+art(trip.dest)+trip.dest.name});trip.shown=from.slice(0,2);drawNav();if(prevT)trip.me.setAttribute('transform',prevT)}
 let lastT=performance.now();
 function loop(){cancelAnimationFrame(raf);const tick=now=>{if(!trip)return;const dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   if(trip.mode==='sim'){trip.s=Math.min(trip.L,trip.s+dt*WALK/MPU*(trip.speed||2));trip.target=pointAt(trip.path,trip.c,trip.s)}
@@ -582,7 +582,7 @@ function loop(){cancelAnimationFrame(raf);const tick=now=>{if(!trip)return;const
   const sp=project(trip.path,trip.c,trip.shown,trip.s-30,trip.s+30).s;const done=[];for(let i=0;i<trip.path.length&&trip.c[i]<sp;i++)done.push(trip.path[i]);const cp=pointAt(trip.path,trip.c,sp);done.push(cp);trip.done.setAttribute('points',ptsStr(done));trip.todo.setAttribute('points',ptsStr([cp,...trip.path.filter((_,i)=>trip.c[i]>sp)]));
   if(mNav.follow){const W=mNav.container.clientWidth,H=mNav.container.clientHeight;let tx=W/2-trip.shown[0]*mNav.s,ty=H*.42-trip.shown[1]*mNav.s;ty=Math.min(ty,96);mNav.x+=(tx-mNav.x)*Math.min(1,dt*3);mNav.y+=(ty-mNav.y)*Math.min(1,dt*3);mNav.apply()}
   updateInstr();
-  if(trip.L-trip.s<(trip.mode==='gps'?14:1.5)){arrive();return}
+  if(trip.L-trip.s<(trip.mode==='gps'?20:1.5)||(trip.mode==='gps'&&trip.gpsP&&Math.hypot(trip.gpsP[0]-trip.dest.p[0],trip.gpsP[1]-trip.dest.p[1])<24)){arrive();return}
   raf=requestAnimationFrame(tick)};lastT=performance.now();raf=requestAnimationFrame(tick)}
 function lerpAng(a,b,k){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*k}
 function updateInstr(){const st=trip.steps;let i=0;while(i+1<st.length&&st[i+1].startS-8<=trip.s)i++;
