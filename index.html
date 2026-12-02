@@ -207,6 +207,17 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}table.t td,table.t 
  <div class="scroll" id="searchbody" style="padding-bottom:24px"></div>
 </section>
 
+<!-- REGISTRO DEL PARTICIPANTE -->
+<section class="screen" id="s-reg">
+ <div class="hero" style="padding-bottom:40px"><div class="kick" style="margin-top:8px">Prueba de usabilidad · Universidad Icesi</div><h1>¡Hola! Antes de empezar</h1><p style="margin:0;opacity:.9;font-size:14px;position:relative">Escribe el código que te dio el equipo y tu nombre.</p></div>
+ <div class="scroll" style="padding:20px 24px">
+  <label class="l">Código de participante</label><input class="f" id="r-code" placeholder="Ej: P03" autocapitalize="characters">
+  <label class="l">Nombre</label><input class="f" id="r-name" placeholder="Tu nombre" autocomplete="name">
+  <p class="small" style="margin:4px 0 18px">Tus datos solo los ve el equipo del proyecto y se usan para el análisis de la prueba.</p>
+  <button class="btn" onclick="register()">Empezar</button>
+ </div>
+</section>
+
 <!-- MAPA (vista general por zonas, igual al Figma) -->
 <section class="screen" id="s-map">
  <div class="scroll" style="padding-bottom:calc(24px + env(safe-area-inset-bottom))">
@@ -302,10 +313,10 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}table.t td,table.t 
    <label class="l">Código del participante</label><input class="f" id="t-part" placeholder="P01">
    <label class="l">Observador</label><input class="f" id="t-obs" placeholder="Nombre de quien observa">
    <label class="l">Modo de posición</label><div style="display:flex;gap:6px;flex-wrap:wrap" id="t-mode"></div><p class="small" id="t-modehelp" style="margin:8px 0 0"></p></div>
-  <div class="card"><h3>Prueba en el celular del participante</h3><p class="small" style="margin:0 0 10px"><b>1.</b> Escribe tu número de WhatsApp (ahí te llegan los resultados). <b>2.</b> Escribe el código del participante. <b>3.</b> Toca Generar link y mándaselo. El modo que esté marcado arriba es el que usará.</p>
-   <label class="l">Tu número de WhatsApp (57 + tu celular, sin espacios)</label><input class="f" id="t-wa" inputmode="numeric" placeholder="Ej: 573001234567">
-   <label class="l">Código del participante</label><input class="f" id="t-lp" placeholder="P01">
-   <button class="btn" style="padding:12px;margin-top:4px" onclick="makeLink()">Generar link</button><div id="t-link"></div></div>
+  <div class="card"><h3>Link para los participantes</h3><p class="small" style="margin:0 0 10px">Es <b>un solo link para todos</b>. Cada participante lo abre en su celular, escribe su código y su nombre, hace las rutas y califica. Cada resultado se guarda solo en tu hoja de Google.</p>
+   <label class="l">Dirección de tu hoja de Google (Apps Script)</label><input class="f" id="t-sheet" placeholder="https://script.google.com/macros/s/…/exec">
+   <div id="t-sheetst" class="small" style="margin:-4px 0 10px"></div>
+   <button class="btn" style="padding:12px" onclick="makeLink()">Generar link</button><div id="t-link"></div></div>
   <div class="card"><h3>Calibración del GPS</h3><p class="small" style="margin:0 0 10px">Haz esto una sola vez en el campus: párate en un punto que reconozcas (ej. la Portería 1), toca <b>Agregar punto</b> y marca en el mapa dónde estás. Repite en un segundo punto lejano (ej. frente al Edificio de Auditorios).</p>
    <div id="cal-status" class="small" style="margin-bottom:10px"></div><div style="display:flex;gap:8px"><button class="btn" style="padding:12px" onclick="startCal()">Agregar punto</button><button class="btn ghost" style="padding:12px" onclick="clearCal()">Borrar</button></div></div>
   <div class="card"><h3>Resultados registrados</h3><div id="t-results" style="overflow-x:auto"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="padding:12px" onclick="exportCSV()">Descargar CSV</button><button class="btn ghost" style="padding:12px" onclick="clearResults()">Borrar todo</button></div></div>
@@ -410,18 +421,19 @@ let gpsWatch=null,gpsLast=null,gpsCb=null;
 function startGPS(cb){gpsCb=cb;if(gpsWatch!==null)return;if(!navigator.geolocation){setGpsBadge('Sin GPS','#E5484D');return}
  gpsWatch=navigator.geolocation.watchPosition(p=>{gpsLast={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};if(gpsCb)gpsCb(gpsLast)},e=>{setGpsBadge(e.code===1?'Permiso denegado':'Sin señal','#E5484D');if(gpsCb)gpsCb(null,e)},{enableHighAccuracy:true,maximumAge:1000,timeout:15000})}
 function stopGPS(){if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;gpsCb=null}
-function makeLink(){const w=$('t-wa').value.replace(/\D/g,''),p=$('t-lp').value.trim().toUpperCase();store.set('wa',w);if(!p){toast('Escribe el código del participante');return}
- const q=new URLSearchParams({p,m:mode});if(w)q.set('w',w);if(CAL.length)q.set('c',CAL.map(c=>[c.lat.toFixed(6),c.lon.toFixed(6),c.map[0].toFixed(1),c.map[1].toFixed(1)].join(',')).join('_'));
- const url=location.origin+location.pathname+'?'+q.toString();const msg=`Hola! Este es tu link para la prueba de Rutas Icesi (${p}): ${url}`;
- $('t-link').innerHTML=`<textarea readonly rows="3" style="margin-top:12px;font-size:12px">${escapeH(url)}</textarea>${!CAL.length?'<p class="small" style="color:#C4561F;margin:6px 0 0">Aún no has calibrado el GPS: el link no lleva calibración.</p>':''}<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="padding:12px" onclick="copyText(${JSON.stringify(url).replace(/"/g,'&quot;')})">Copiar</button><a class="btn" style="padding:12px;text-align:center;text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">Enviar por WhatsApp</a></div>`}
+const SHEET_DEFAULT='';
+function sheetURL(){return store.get('sheet','')||SHEET_DEFAULT}
+function makeLink(){const u=$('t-sheet').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(u)){toast('Esa dirección no parece de Apps Script (debe terminar en /exec)',3200);return}store.set('sheet',u);$('t-sheetst').textContent=u?'Conectado: los resultados se envían a tu hoja':'Sin hoja conectada: los resultados solo quedan en este celular';
+ const q=new URLSearchParams({r:'1',m:mode});if(u)q.set('s',u);if(CAL.length)q.set('c',CAL.map(c=>[c.lat.toFixed(6),c.lon.toFixed(6),c.map[0].toFixed(1),c.map[1].toFixed(1)].join(',')).join('_'));
+ const url=location.origin+location.pathname+'?'+q.toString();const msg=`Hola! Este es el link para la prueba de Rutas Icesi: ${url}`;
+ $('t-link').innerHTML=`<textarea readonly rows="3" style="margin-top:12px;font-size:12px">${escapeH(url)}</textarea>${!u?'<p class="small" style="color:#C4561F;margin:6px 0 0">Falta la dirección de tu hoja: sin ella los resultados se quedan en cada celular.</p>':''}${!CAL.length&&mode==='gps'?'<p class="small" style="color:#C4561F;margin:6px 0 0">Elegiste GPS real pero aún no has calibrado.</p>':''}<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="padding:12px" onclick="copyText(${JSON.stringify(url).replace(/"/g,'&quot;')})">Copiar</button><a class="btn" style="padding:12px;text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">Compartir por WhatsApp</a></div>`}
 function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado')).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado')}catch(e){}a.remove()})}
-function resultText(r){const mm=Math.floor(r.tiempo_s/60)+':'+String(r.tiempo_s%60).padStart(2,'0');
- return `Rutas Icesi · resultado de prueba\nParticipante: ${r.participante||'–'}\nDestino: ${r.destino}\nLlegó: ${r.completada}\nTiempo: ${mm}\nVeces que tocó "Estoy perdido": ${r.perdido}\nRecálculos: ${r.recalculos}\nModo: ${r.modo}\nFacilidad: ${r.facilidad||'–'}/5${r.reporte?'\nReporte: '+r.reporte:''}${r.comentario?'\nComentario: '+r.comentario:''}\n\nDATOS ${JSON.stringify(r)}`}
-function sendResults(){const all=store.get('results',[]);const pend=all.filter(r=>!r.enviado);const list=pend.length?pend:all.slice(-1);if(!list.length)return;
- const t=list.map(resultText).join('\n\n———\n\n');const w=store.get('wa','');all.forEach(r=>r.enviado=true);store.set('results',all);
- window.open(`https://wa.me/${w}?text=${encodeURIComponent(t)}`,'_blank')}
-function askSend(title,sub){if(!store.get('part',''))return false;
- modal(`<div class="mic" style="background:#E3F5EC"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1F8A5B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></div><p class="mt">${title}</p><p class="mp">${sub} Envía tus resultados al equipo para terminar la prueba.</p><button class="btn" style="background:#1FA855" onclick="sendResults()">Enviar resultados por WhatsApp</button><div style="height:8px"></div><button class="btn ghost" onclick="copyText(store.get('results',[]).slice(-1).map(resultText).join(''))">Copiar resultados</button><button class="link" style="color:var(--mut)" onclick="go('home')">Volver al inicio</button>`);return true}
+let syncing=false;
+async function syncResults(){const u=sheetURL();if(!u||syncing)return;syncing=true;try{const all=store.get('results',[]);
+ for(const r of all){if(r.enviado)continue;try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r)});r.enviado=true;store.set('results',all)}catch(e){break}}}finally{syncing=false}}
+window.addEventListener('online',syncResults);
+function register(){const c=$('r-code').value.trim().toUpperCase().replace(/\s/g,''),n=$('r-name').value.trim();if(!c){toast('Escribe tu código de participante');return}if(!n){toast('Escribe tu nombre');return}
+ store.set('part',c);store.set('nombre',n);store.set('needReg',false);go('home');toast('¡Listo, '+n.split(' ')[0]+'! Elige a dónde quieres ir',2800)}
 function setGpsBadge(t,c){$('gpstxt').textContent=t;$('gpsdot').style.background=c}
 
 /* ---------- UI v2 (igual al Figma) ---------- */
@@ -584,7 +596,7 @@ function lost(){trip.lostN++;
  <button class="btn" style="margin-top:6px" onclick="closeModal();recalc(trip.shown);recenter()">Recalcular ruta desde aquí</button><div style="height:8px"></div>
  <button class="btn ghost" onclick="closeModal();recenter()">Ver mi posición</button>
  <button class="link" style="color:var(--blue)" onclick="closeModal()">Volver a la ruta</button>`)}
-function confirmExit(){modal(`<div class="mic" style="background:#FDECEC"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C62F2F" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></div><p class="mt">¿Terminar la ruta?</p><p class="mp">Dejarás de recibir indicaciones y volverás al inicio.</p><button class="btn danger" onclick="closeModal();endTrip(true);go('home');askSend('Ruta terminada','Gracias por participar.')">Terminar ruta</button><div style="height:8px"></div><button class="btn ghost" onclick="closeModal()">Seguir navegando</button>`)}
+function confirmExit(){modal(`<div class="mic" style="background:#FDECEC"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C62F2F" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></div><p class="mt">¿Terminar la ruta?</p><p class="mp">Dejarás de recibir indicaciones y volverás al inicio.</p><button class="btn danger" onclick="closeModal();endTrip(true);go('home')">Terminar ruta</button><div style="height:8px"></div><button class="btn ghost" onclick="closeModal()">Seguir navegando</button>`)}
 function endTrip(abandon){if(!trip)return;cancelAnimationFrame(raf);stopGPS();if(abandon)saveResult({ok:false});trip=null}
 /* ---------- llegada ---------- */
 let rating=0;const RLBL=['','Muy difícil','Difícil','Normal','Fácil','Muy fácil'];
@@ -593,17 +605,17 @@ function arrive(){cancelAnimationFrame(raf);stopGPS();trip.t1=Date.now();if(navi
  rating=0;renderStars();$('arr-com').value='';trip.reports=[];
  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));$('s-arrive').classList.add('on');cur='arrive'}
 function renderStars(){$('stars').innerHTML=[1,2,3,4,5].map(n=>`<button class="${n===rating?'on':''}" onclick="rating=${n};renderStars()">${n}</button>`).join('');$('rate-lbl').textContent=rating?`${rating}/5 · ${RLBL[rating]}`:''}
-function sendRating(){saveResult({ok:true});trip=null;if(askSend('¡Gracias por calificar!','Tu respuesta quedó registrada.'))return;modal(`<div class="mic" style="background:#E3F5EC"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1F8A5B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></div><p class="mt">¡Gracias por calificar!</p><p class="mp">Tu respuesta queda registrada y nos ayuda a mejorar la señalización del campus.</p><button class="btn" onclick="go('home')">Volver al inicio</button>`)}
+function sendRating(){saveResult({ok:true});trip=null;modal(`<div class="mic" style="background:#E3F5EC"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1F8A5B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></div><p class="mt">¡Gracias por calificar!</p><p class="mp">Tu respuesta queda registrada y nos ayuda a mejorar la señalización del campus.</p><button class="btn" onclick="go('home')">Volver al inicio</button>`)}
 const REP=['Letrero dañado','Letrero confuso','Falta un letrero','Información desactualizada'];let repSel=[];
 function openReport(){repSel=[];renderReport()}
 function renderReport(){modal(`<div style="font-size:22px;font-weight:800">Reportar un letrero</div><p class="small" style="margin:4px 0 14px">¿Qué problema encontraste? Puedes marcar varias opciones.</p>${REP.map((t,i)=>`<button class="check ${repSel.includes(i)?'on':''}" onclick="repSel=repSel.includes(${i})?repSel.filter(x=>x!==${i}):[...repSel,${i}];renderReport()"><i>${repSel.includes(i)?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>':''}</i>${t}</button>`).join('')}<textarea id="rep-com" rows="2" placeholder="Ej: el letrero del Edificio L está borroso" style="margin:4px 0 14px">${escapeH(window._repCom||'')}</textarea><button class="btn" onclick="sendReport()">Enviar reporte</button><button class="link" style="color:var(--mut)" onclick="closeModal()">Cancelar</button>`);$('rep-com').oninput=e=>window._repCom=e.target.value}
 function sendReport(){const r=store.get('reports',[]);r.push({fecha:new Date().toLocaleString('es-CO'),destino:trip?trip.dest.name:'',problemas:repSel.map(i=>REP[i]).join(', '),comentario:window._repCom||''});store.set('reports',r);if(trip){trip.reports=(trip.reports||[]).concat(repSel.map(i=>REP[i]))}window._repCom='';
  modal(`<div class="mic" style="background:#E8EEFF"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2F5BEA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></div><p class="mt">¡Reporte enviado!</p><p class="mp">La Oficina de Campus recibirá tu reporte para revisar el letrero. Gracias por ayudar.</p><button class="btn" onclick="closeModal()">Listo</button>`)}
 function saveResult({ok}){const r=store.get('results',[]);const t1=trip.t1||Date.now();
- r.push({fecha:new Date(trip.t0).toLocaleString('es-CO'),participante:store.get('part',''),observador:store.get('obs',''),origen:(ORIGINS.find(o=>o.id===trip.origin)||{}).name,destino:trip.dest.name,modo:trip.mode,completada:ok?'sí':'no',tiempo_s:Math.round((t1-trip.t0)/1000),ruta_m:Math.round(trip.L*MPU),recorrido_m:Math.round(trip.walked*MPU),perdido:trip.lostN,recalculos:trip.recalc,facilidad:ok?rating||'':'',reporte:(trip.reports||[]).join(' / '),comentario:ok?$('arr-com').value:''});store.set('results',r)}
+ r.push({fecha:new Date(trip.t0).toLocaleString('es-CO'),participante:store.get('part',''),nombre:store.get('nombre',''),observador:store.get('obs',''),origen:(ORIGINS.find(o=>o.id===trip.origin)||{}).name,destino:trip.dest.name,modo:trip.mode,completada:ok?'sí':'no',tiempo_s:Math.round((t1-trip.t0)/1000),ruta_m:Math.round(trip.L*MPU),recorrido_m:Math.round(trip.walked*MPU),perdido:trip.lostN,recalculos:trip.recalc,facilidad:ok?rating||'':'',reporte:(trip.reports||[]).join(' / '),comentario:ok?$('arr-com').value:''});store.set('results',r);syncResults()}
 
 /* ---------- pruebas ---------- */
-function renderTests(){$('t-part').value=store.get('part','');$('t-wa').value=store.get('wa','');$('t-obs').value=store.get('obs','');
+function renderTests(){$('t-part').value=store.get('part','');$('t-sheet').value=store.get('sheet','');{const rr=store.get('results',[]);const pend=rr.filter(x=>!x.enviado).length;$('t-sheetst').textContent=sheetURL()?(pend?`${pend} resultado(s) pendientes por enviar a la hoja`:'Conectado: los resultados se envían a tu hoja'):'Sin hoja conectada: los resultados solo quedan en este celular'}$('t-obs').value=store.get('obs','');
  $('t-part').oninput=e=>store.set('part',e.target.value.trim().toUpperCase());$('t-obs').oninput=e=>store.set('obs',e.target.value);
  const help={gps:'La bolita sigue la ubicación real (requiere calibración y estar en el campus).',sim:'La bolita avanza sola a paso de caminata. Útil para la demo de la presentación.',manual:'El observador toca “Siguiente paso” cuando el participante llega a cada giro.'};
  $('t-mode').innerHTML=[['gps','GPS real'],['sim','Simulación'],['manual','Por pasos']].map(([k,t])=>`<button class="chip ${k===mode?'on':''}" onclick="mode='${k}';store.set('mode',mode);renderTests()">${t}</button>`).join('');$('t-modehelp').textContent=help[mode];
@@ -626,10 +638,11 @@ function setGpsBadge(t,c){$('gpstxt').textContent=t;$('gpsdot').style.background
 
 /* ---------- arranque ---------- */
 (function(){try{const q=new URLSearchParams(location.search);if(!q.toString())return;
- if(q.get('p'))store.set('part',q.get('p').toUpperCase());if(q.get('m'))store.set('mode',mode=q.get('m'));if(q.get('w'))store.set('wa',q.get('w').replace(/\D/g,''));
+ if(q.get('m'))store.set('mode',mode=q.get('m'));if(q.get('s'))store.set('sheet',q.get('s'));
  if(q.get('c')){CAL=q.get('c').split('_').map(t=>{const[a,b,x,y]=t.split(',').map(Number);return{lat:a,lon:b,map:[x,y],acc:5}});store.set('cal',CAL);fitXF()}
- store.set('results',[]);history.replaceState(null,'',location.pathname)}catch(e){}})();
-tabbar();setTimeout(()=>go('home'),1300);
+ if(q.get('r')){store.set('needReg',true);store.set('part','');store.set('nombre','');store.set('obs','')}
+ history.replaceState(null,'',location.pathname)}catch(e){}})();
+tabbar();setTimeout(()=>go(store.get('needReg',false)?'reg':'home'),1300);syncResults();
 document.addEventListener('keydown',e=>{if(trip&&e.key==='ArrowRight'&&trip.mode==='manual')manualNext()});
 
 </script>
