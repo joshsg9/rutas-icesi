@@ -317,7 +317,7 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}table.t td,table.t 
    <label class="l">Dirección de tu hoja de Google (Apps Script)</label><input class="f" id="t-sheet" placeholder="https://script.google.com/macros/s/…/exec">
    <div id="t-sheetst" class="small" style="margin:-4px 0 10px"></div>
    <button class="btn" style="padding:12px" onclick="makeLink()">Generar link</button><div id="t-link"></div><button class="btn ghost" style="padding:12px;margin-top:10px" onclick="nextParticipant()">Registrar un participante en este celular</button></div>
-  <div class="card"><h3>Calibración del GPS</h3><p class="small" style="margin:0 0 10px">Haz esto una sola vez en el campus: párate en un punto que reconozcas (ej. la Portería 1), toca <b>Agregar punto</b> y marca en el mapa dónde estás. Repite en un segundo punto lejano (ej. frente al Edificio de Auditorios).</p>
+  <div class="card"><h3>Calibración del GPS</h3><p class="small" style="margin:0 0 10px"><b>Opcional.</b> La app ya trae la ubicación del campus. Solo si ves la bolita corrida: párate en un punto que reconozcas, toca <b>Agregar punto</b> y marca en el mapa dónde estás; repite en un punto lejano.</p>
    <div id="cal-status" class="small" style="margin-bottom:10px"></div><div style="display:flex;gap:8px"><button class="btn" style="padding:12px" onclick="startCal()">Agregar punto</button><button class="btn ghost" style="padding:12px" onclick="clearCal()">Borrar</button></div></div>
   <div class="card"><h3>Resultados registrados</h3><div id="t-results" style="overflow-x:auto"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="padding:12px" onclick="exportCSV()">Descargar CSV</button><button class="btn ghost" style="padding:12px" onclick="clearResults()">Borrar todo</button></div></div>
  </div>
@@ -341,7 +341,7 @@ const MPU=0.87; // metros por unidad de mapa (escala del plano: cajón de parque
 const WALK=1.25; // m/s
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('ri_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('ri_'+k,JSON.stringify(v))}catch(e){}}};
-let cur='splash',lastList=null,dest=null,origin=null,route=null,trip=null,mode=store.get('mode','sim');
+let cur='splash',lastList=null,dest=null,origin=null,route=null,trip=null,mode=store.get('mode','gps');
 /* ---------- grid + A* ---------- */
 const GW=DATA.gw,GH=DATA.gh,CELL=2;const G=new Float32Array(GW*GH);
 (()=>{let i=0,re=/(\d*)(.)/g,m;while((m=re.exec(DATA.rle))&&m[0]){const n=m[1]?+m[1]:1,c=m[2];const v=c==='#'?Infinity:1+(c.charCodeAt(0)-97)/5;for(let k=0;k<n;k++)G[i++]=v}})();
@@ -408,7 +408,8 @@ function ptsStr(p){return p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '
 function pinAt(g,p,color='#E5484D'){const pin=el('g',{transform:`translate(${p[0]},${p[1]})`},g);el('ellipse',{cx:0,cy:0,rx:4,ry:1.6,fill:'rgba(0,0,0,.25)'},pin);el('path',{d:'M0 0c-1-4-7-7.5-7-12.5a7 7 0 0 1 14 0C7-7.5 1-4 0 0z',fill:color,stroke:'#fff','stroke-width':1.4},pin);el('circle',{cx:0,cy:-12.5,r:2.6,fill:'#fff'},pin);return pin}
 
 /* ---------- georreferencia ---------- */
-let CAL=store.get('cal',[]);let XF=null;
+const DEFAULT_CAL=[{"lat": 3.3411035, "lon": -76.5301708, "map": [335.37, 150.26], "acc": 5}, {"lat": 3.3395908, "lon": -76.5287802, "map": [158.37, 343.66], "acc": 5}, {"lat": 3.3422212, "lon": -76.5285909, "map": [495.08, 338.47], "acc": 5}, {"lat": 3.340144, "lon": -76.529934, "map": [215.94, 191.0], "acc": 5}, {"lat": 3.341771, "lon": -76.5300413, "map": [421.71, 159.29], "acc": 5}];
+let CAL=store.get('calLocal',false)?store.get('cal',[]):DEFAULT_CAL;let XF=null;
 function ll2m(lat,lon,o){const R=6378137;return[(lon-o[1])*Math.PI/180*R*Math.cos(o[0]*Math.PI/180),-(lat-o[0])*Math.PI/180*R]} // x east, y south (meters)
 function fitXF(){XF=null;if(CAL.length<2)return;const o=[CAL[0].lat,CAL[0].lon];const P=CAL.map(c=>ll2m(c.lat,c.lon,o)),Q=CAL.map(c=>c.map);
  const n=P.length;let pm=[0,0],qm=[0,0];P.forEach(p=>{pm[0]+=p[0]/n;pm[1]+=p[1]/n});Q.forEach(q=>{qm[0]+=q[0]/n;qm[1]+=q[1]/n});
@@ -425,7 +426,7 @@ function stopGPS(){if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch)
 const SHEET_DEFAULT='https://script.google.com/macros/s/AKfycbzrRKUMiXWHzZ92gGAJdLjFCszCOIMFM4sKgY1YdO2WpuOZf8jQ8B4pDJyYEeHDPnkZ/exec';
 function sheetURL(){return store.get('sheet','')||SHEET_DEFAULT}
 function makeLink(){const u=$('t-sheet').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(u)){toast('Esa dirección no parece de Apps Script (debe terminar en /exec)',3200);return}store.set('sheet',u);$('t-sheetst').textContent=u?'Conectado: los resultados se envían a tu hoja':'Sin hoja conectada: los resultados solo quedan en este celular';
- const q=new URLSearchParams({r:'1',m:mode});if(u)q.set('s',u);if(CAL.length)q.set('c',CAL.map(c=>[c.lat.toFixed(6),c.lon.toFixed(6),c.map[0].toFixed(1),c.map[1].toFixed(1)].join(',')).join('_'));
+ const q=new URLSearchParams({r:'1',m:mode});if(u)q.set('s',u);if(CAL.length&&store.get('calLocal',false))q.set('c',CAL.map(c=>[c.lat.toFixed(6),c.lon.toFixed(6),c.map[0].toFixed(1),c.map[1].toFixed(1)].join(',')).join('_'));
  const url=location.origin+location.pathname+'?'+q.toString();const msg=`Hola! Este es el link para la prueba de Rutas Icesi: ${url}`;
  $('t-link').innerHTML=`<textarea readonly rows="3" style="margin-top:12px;font-size:12px">${escapeH(url)}</textarea>${!u?'<p class="small" style="color:#C4561F;margin:6px 0 0">Falta la dirección de tu hoja: sin ella los resultados se quedan en cada celular.</p>':''}${!CAL.length&&mode==='gps'?'<p class="small" style="color:#C4561F;margin:6px 0 0">Elegiste GPS real pero aún no has calibrado.</p>':''}<div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="padding:12px" onclick="copyText(${JSON.stringify(url).replace(/"/g,'&quot;')})">Copiar</button><a class="btn" style="padding:12px;text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">Compartir por WhatsApp</a></div>`}
 function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado')).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado')}catch(e){}a.remove()})}
@@ -518,7 +519,8 @@ function showPlace(p){const pc=$('placecard');mExp.ov.innerHTML='';if(!p){pc.cla
 let mDetail=null;
 const ORIGINS=[{id:'p1',name:'Portería 1'},{id:'p4',name:'Portería 4'},{id:'pe',name:'Portería oriental'},{id:'gps',name:'Mi ubicación'}];
 let originId=store.get('origin','p1');
-function originPoint(){if(originId==='gps'){if(gpsLast&&XF){return applyXF(gpsLast.lat,gpsLast.lon)}return null}return P(originId).p}
+function inCampus(p){return p&&p[0]>5&&p[0]<640&&p[1]>5&&p[1]<575}
+function originPoint(){if(originId==='gps'){if(gpsLast&&XF){const p=applyXF(gpsLast.lat,gpsLast.lon);if(inCampus(p))return p;window._outside=true;return P('p1').p}return null}return P(originId).p}
 function openDetail(id){dest=P(id);if(mode==='gps'&&XF)originId='gps';const rec=store.get('recent',[]).filter(x=>x!==id);rec.unshift(id);store.set('recent',rec.slice(0,6));
  go('detail');if(!mDetail){mDetail=makeMap($('mw-detail'));mDetail.loose=true}computeDetail();if(originId==='gps')startGPS(()=>{if(cur==='detail'&&!route)computeDetail()})}
 function setOrigin(v){originId=v;store.set('origin',v);if(v==='gps')startGPS(()=>{if(cur==='detail'&&!route)computeDetail()});computeDetail()}
@@ -527,7 +529,7 @@ function detailInfo(p){if(p.id==='aud'||['teatrino','audsidoc','audmanuelita','a
  if(p.cat==='Auditorios'){const L=p.sub.slice(-1);return`Queda en el ${p.sub}. Busca la letra ${L} en la fachada y el nombre del auditorio en la entrada.`}
  if(p.cat==='Comida')return`Ubicación: ${p.sub.charAt(0).toLowerCase()+p.sub.slice(1)}. En el mapa la verás con el ícono naranja de taza.`;
  return`Ubicación: ${p.sub.charAt(0).toLowerCase()+p.sub.slice(1)}. Sigue la línea azul y busca el letrero del lugar al llegar.`}
-function computeDetail(){const o=originPoint();const g=mDetail.ov;g.innerHTML='';route=null;const c=CATS[dest.cat];
+function computeDetail(){window._outside=false;const o=originPoint();if(window._outside)toast('Estás fuera del campus: la ruta sale desde la Portería 1',3000);const g=mDetail.ov;g.innerHTML='';route=null;const c=CATS[dest.cat];
  let min='–',mts='–';let path=null;
  if(o){path=astar(o,dest.p);const L=polyLen(path)*MPU;min=Math.max(1,Math.round(L/WALK/60))+' min';mts=Math.round(L/5)*5+' m';route={path,o};
   el('polyline',{points:ptsStr(path),fill:'none',stroke:'#fff','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'},g);
@@ -557,11 +559,11 @@ function drawNav(){const g=mNav.ov;g.innerHTML='';const p=trip.path;
  el('circle',{r:5.2,fill:'#fff'},me);el('circle',{r:3.8,fill:'#2F5BEA'},me)}
 function renderModeChips(){$('modechips').innerHTML='<span class="small" style="align-self:center">Modo:</span>'+[['gps','GPS real'],['sim','Simulación'],['manual','Por pasos']].map(([k,t])=>`<button class="chip ${k===trip.mode?'on':''}" onclick="setMode('${k}')">${t}</button>`).join('')}
 function setMode(m,silent){trip.mode=m;mode=m;store.set('mode',m);renderModeChips();$('btn-next').style.display=m==='manual'?'block':'none';
- if(m==='gps'){if(!XF){setGpsBadge('Sin calibrar','#E8833A');if(!silent)toast('Calibra el GPS en Modo prueba')}else setGpsBadge('Buscando…','#aaa');startGPS(onGps)}
+ if(m==='gps'){if(!XF){setGpsBadge('Sin calibrar','#E8833A');if(!silent)toast('Calibra el GPS en Modo prueba')}else setGpsBadge('Buscando…','#aaa');startGPS(onGps);if(gpsLast&&Date.now()-gpsLast.t<15000)onGps(gpsLast)}
  else{stopGPS();setGpsBadge(m==='sim'?'Simulación':'Por pasos','#2F5BEA')}
  if(m==='manual'){trip.manualS=trip.s}}
 function onGps(g){if(!trip||trip.mode!=='gps'||!g)return;if(!XF){setGpsBadge('Sin calibrar','#E8833A');return}
- const p=applyXF(g.lat,g.lon);const accU=g.acc/MPU;setGpsBadge(`GPS ±${Math.round(g.acc)} m`,g.acc<15?'#1F8A5B':g.acc<35?'#E8833A':'#E5484D');
+ const p=applyXF(g.lat,g.lon);const accU=g.acc/MPU;if(!inCampus(p)){setGpsBadge('Fuera del campus','#E8833A');return}setGpsBadge(`GPS ±${Math.round(g.acc)} m`,g.acc<15?'#1F8A5B':g.acc<35?'#E8833A':'#E5484D');
  if(!trip.gpsP){trip.gpsP=p;if(Math.hypot(p[0]-trip.path[0][0],p[1]-trip.path[0][1])>20){recalc(p);trip.recalc--;trip.target=p;return}}else{const k=g.acc<12?.5:.3;trip.gpsP=[trip.gpsP[0]+(p[0]-trip.gpsP[0])*k,trip.gpsP[1]+(p[1]-trip.gpsP[1])*k]}
  trip.accU=accU;const pr=project(trip.path,trip.c,trip.gpsP,trip.s-25,trip.s+120);const offTol=Math.max(28,Math.min(accU*1.2,60));
  if(pr.d>offTol){if(!trip.offSince)trip.offSince=Date.now();if(Date.now()-trip.offSince>6000){recalc(trip.gpsP)}trip.target=trip.gpsP}
@@ -621,7 +623,7 @@ function renderTests(){$('t-part').value=store.get('part','');$('t-sheet').value
  $('t-part').oninput=e=>store.set('part',e.target.value.trim().toUpperCase());$('t-obs').oninput=e=>store.set('obs',e.target.value);
  const help={gps:'La bolita sigue la ubicación real (requiere calibración y estar en el campus).',sim:'La bolita avanza sola a paso de caminata. Útil para la demo de la presentación.',manual:'El observador toca “Siguiente paso” cuando el participante llega a cada giro.'};
  $('t-mode').innerHTML=[['gps','GPS real'],['sim','Simulación'],['manual','Por pasos']].map(([k,t])=>`<button class="chip ${k===mode?'on':''}" onclick="mode='${k}';store.set('mode',mode);renderTests()">${t}</button>`).join('');$('t-modehelp').textContent=help[mode];
- $('cal-status').innerHTML=CAL.length?`${CAL.length} punto(s) guardado(s)${XF?` · error medio ≈ ${XF.err.toFixed(1)} m`:' · falta al menos 1 más'}`:'Sin calibrar.';
+ $('cal-status').innerHTML=!store.get('calLocal',false)?'Ubicación del campus ya incorporada en la app: no hace falta calibrar. Solo calibra si la bolita sale corrida (y toca Borrar para volver a la de la app).':CAL.length?`${CAL.length} punto(s) guardado(s)${XF?` · error medio ≈ ${XF.err.toFixed(1)} m`:' · falta al menos 1 más'}`:'Sin calibrar.';
  const r=store.get('results',[]);$('t-results').innerHTML=r.length?`<table class="t"><tr><th>Part.</th><th>Destino</th><th>Modo</th><th>OK</th><th>Tiempo</th><th>Perd.</th><th>Fácil</th></tr>${r.slice().reverse().map(x=>`<tr><td>${escapeH(x.participante||'–')}</td><td>${escapeH(x.destino)}</td><td>${x.modo}</td><td>${x.completada}</td><td>${x.tiempo_s}s</td><td>${x.perdido}</td><td>${x.facilidad}</td></tr>`).join('')}</table>`:'<div class="small">Aún no hay recorridos registrados.</div>'}
 function exportCSV(){const r=store.get('results',[]);if(!r.length){toast('No hay resultados');return}const keys=Object.keys(r[r.length-1]);const csv='﻿'+keys.join(';')+'\n'+r.map(x=>keys.map(k=>`"${String(x[k]??'').replace(/"/g,'""')}"`).join(';')).join('\n');
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='resultados_rutas_icesi.csv';document.body.appendChild(a);a.click();a.remove()}catch(e){}
@@ -634,14 +636,14 @@ function startCal(){go('cal');if(!mCal)mCal=makeMap($('mw-cal'));mCal.ov.innerHT
  startGPS(g=>{if(!g){$('cal-sub').textContent='No hay señal GPS. Activa la ubicación.';return}calSamples.push(g);if(calSamples.length>8)calSamples.shift();$('cal-sub').textContent=`GPS ±${Math.round(g.acc)} m · ${calSamples.length} lecturas`;checkCal()})}
 function checkCal(){$('cal-ok').disabled=!(calPick&&calSamples.length>=3)}
 function saveCal(){const w=calSamples.map(s=>1/Math.max(3,s.acc)**2),W=w.reduce((a,b)=>a+b,0);const lat=calSamples.reduce((a,s,i)=>a+s.lat*w[i],0)/W,lon=calSamples.reduce((a,s,i)=>a+s.lon*w[i],0)/W;
- CAL.push({lat,lon,map:calPick,acc:Math.min(...calSamples.map(s=>s.acc))});store.set('cal',CAL);fitXF();stopGPS();go('tests');toast(CAL.length>=2?'Calibración actualizada':'Punto guardado · agrega otro lejos de este')}
-function clearCal(){CAL=[];store.set('cal',CAL);fitXF();renderTests()}
+ if(!store.get('calLocal',false))CAL=[];CAL.push({lat,lon,map:calPick,acc:Math.min(...calSamples.map(s=>s.acc))});store.set('cal',CAL);store.set('calLocal',true);fitXF();stopGPS();go('tests');toast(CAL.length>=2?'Calibración actualizada':'Punto guardado · agrega otro lejos de este')}
+function clearCal(){store.set('cal',[]);store.set('calLocal',false);CAL=DEFAULT_CAL;fitXF();renderTests()}
 function setGpsBadge(t,c){$('gpstxt').textContent=t;$('gpsdot').style.background=c}
 
 /* ---------- arranque ---------- */
 (function(){try{const q=new URLSearchParams(location.search);if(!q.toString())return;
  if(q.get('m'))store.set('mode',mode=q.get('m'));if(q.get('s'))store.set('sheet',q.get('s'));
- if(q.get('c')){CAL=q.get('c').split('_').map(t=>{const[a,b,x,y]=t.split(',').map(Number);return{lat:a,lon:b,map:[x,y],acc:5}});store.set('cal',CAL);fitXF()}
+ if(q.get('c')){store.set('calLocal',true);CAL=q.get('c').split('_').map(t=>{const[a,b,x,y]=t.split(',').map(Number);return{lat:a,lon:b,map:[x,y],acc:5}});store.set('cal',CAL);fitXF()}
  if(q.get('r')){store.set('needReg',true);store.set('part','');store.set('nombre','');store.set('obs','')}
  history.replaceState(null,'',location.pathname)}catch(e){}})();
 tabbar();setTimeout(()=>go(store.get('needReg',false)?'reg':'home'),1300);syncResults();
