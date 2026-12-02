@@ -298,12 +298,12 @@ table.t{width:100%;border-collapse:collapse;font-size:12.5px}table.t td,table.t 
 <section class="screen" id="s-tests">
  <div class="topbar"><button class="back" onclick="go('home')">‹</button><b style="font-size:20px">Modo prueba</b></div>
  <div class="scroll" style="padding-bottom:24px">
-  <div class="card"><h3>Sesión</h3>
+  <div class="card"><h3>Prueba en este celular</h3><p class="small" style="margin:0 0 10px">Úsalo solo si el participante hace la ruta en <b>este</b> celular. Si usa el suyo, ve a la siguiente tarjeta.</p>
    <label class="l">Código del participante</label><input class="f" id="t-part" placeholder="P01">
    <label class="l">Observador</label><input class="f" id="t-obs" placeholder="Nombre de quien observa">
    <label class="l">Modo de posición</label><div style="display:flex;gap:6px;flex-wrap:wrap" id="t-mode"></div><p class="small" id="t-modehelp" style="margin:8px 0 0"></p></div>
-  <div class="card"><h3>Participantes con su propio celular</h3><p class="small" style="margin:0 0 10px">Genera un link para cada participante. Al abrirlo, su celular queda con su código, el modo y tu calibración del GPS. Al terminar, la app le pide enviarte los resultados por WhatsApp.</p>
-   <label class="l">Tu WhatsApp (con 57, sin espacios)</label><input class="f" id="t-wa" inputmode="numeric" placeholder="573001234567">
+  <div class="card"><h3>Prueba en el celular del participante</h3><p class="small" style="margin:0 0 10px"><b>1.</b> Escribe tu número de WhatsApp (ahí te llegan los resultados). <b>2.</b> Escribe el código del participante. <b>3.</b> Toca Generar link y mándaselo. El modo que esté marcado arriba es el que usará.</p>
+   <label class="l">Tu número de WhatsApp (57 + tu celular, sin espacios)</label><input class="f" id="t-wa" inputmode="numeric" placeholder="Ej: 573001234567">
    <label class="l">Código del participante</label><input class="f" id="t-lp" placeholder="P01">
    <button class="btn" style="padding:12px;margin-top:4px" onclick="makeLink()">Generar link</button><div id="t-link"></div></div>
   <div class="card"><h3>Calibración del GPS</h3><p class="small" style="margin:0 0 10px">Haz esto una sola vez en el campus: párate en un punto que reconozcas (ej. la Portería 1), toca <b>Agregar punto</b> y marca en el mapa dónde estás. Repite en un segundo punto lejano (ej. frente al Edificio de Auditorios).</p>
