@@ -29,19 +29,19 @@ button{font:inherit;border:0;cursor:pointer;background:none;color:inherit;paddin
 .hero .kick{color:#BFD4FF;font-weight:600;font-size:14px;margin-top:22px;position:relative}
 .hero h1{font-size:30px;line-height:1.1;margin:6px 0 14px;font-weight:800;letter-spacing:-.4px;position:relative}
 .pills{display:flex;gap:8px;flex-wrap:wrap;position:relative}
-.searchcard{margin:-34px 20px 0;position:relative;z-index:2;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:17px 18px;box-shadow:0 10px 28px rgba(5,26,77,.16);color:#7A819C;font-weight:500;font-size:14.5px;width:calc(100% - 40px);text-align:left}
-.sec{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:17px;margin:20px 22px 12px}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 20px}
+.searchcard{margin:-34px 24px 0;position:relative;z-index:2;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:17px 18px;box-shadow:0 10px 28px rgba(5,26,77,.16);color:#7A819C;font-weight:500;font-size:14.5px;width:calc(100% - 48px);text-align:left}
+.sec{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:17px;margin:22px 24px 12px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 24px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;font-weight:600}
 .tile .t{width:100%;aspect-ratio:78/60;border-radius:20px;display:grid;place-items:center}
-.mapcard{margin:14px 20px 0;height:112px;border-radius:22px;overflow:hidden;position:relative;display:block;width:calc(100% - 40px);box-shadow:0 4px 16px rgba(5,26,77,.08);background:#F3F1EC}
-.mapcard .mini{position:absolute;left:-210px;top:-60px;width:800px;pointer-events:none}
+.mapcard{margin:14px 24px 0;height:104px;border-radius:22px;overflow:hidden;position:relative;display:block;width:calc(100% - 48px);box-shadow:0 4px 16px rgba(5,26,77,.08);background:#F3F1EC}
+.mapcard .mini{position:absolute;left:-296px;top:-40px;width:734px;pointer-events:none}
 .mapcard .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,41,122,0) 30%,rgba(0,41,122,.85))}
 .mapcard .txt{position:absolute;left:16px;bottom:12px;color:#fff;text-align:left}
 .mapcard .txt b{display:block;font-size:17px;font-weight:800}.mapcard .txt span{font-size:12.5px;opacity:.88}
 .mapcard .go{position:absolute;right:14px;bottom:14px;width:40px;height:40px;border-radius:14px;background:var(--icesi);display:grid;place-items:center}
-.pop{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px 18px}
-.popc{background:#fff;border-radius:16px;padding:14px 10px;display:flex;gap:10px;align-items:center;text-align:left;box-shadow:0 3px 12px rgba(5,26,77,.07);min-height:68px}
+.pop{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 24px 18px}
+.popc{background:#fff;border-radius:16px;padding:10px 10px;display:flex;gap:10px;align-items:center;text-align:left;box-shadow:0 3px 12px rgba(5,26,77,.07);min-height:68px}
 .ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;font-weight:800;font-size:16px}
 .popc b{display:block;font-size:13px;line-height:1.2}.popc span{font-size:11.5px;font-weight:600;color:var(--icesi)}
 /* tabbar */
@@ -418,7 +418,7 @@ function renderHome(){
  $('tiles').innerHTML=[['Edificios','ed'],['Auditorios','aud'],['Comida','food'],['Servicios','serv']].map(([k,ic])=>`<button class="tile" onclick="openList('${k}')"><span class="t" style="background:${CATS[k].bg}">${SVG[ic]}</span>${k}</button>`).join('');
  const pops=[['aud','2 min'],['edN','6 min'],['caf1','2 min'],['edL','3 min']];
  $('pop').innerHTML=pops.map(([id,t])=>{const p=P(id);return`<button class="popc" onclick="openDetail('${id}')">${icoHTML(p,36)}<div><b>${p.name}</b><span>${t} a pie</span></div></button>`}).join('');
- if(!miniDone){$('minimap').innerHTML=MAPSVG;const s=$('minimap').querySelector('svg');s.setAttribute('width','800');s.setAttribute('height',Math.round(580*800/644));miniDone=true}}
+ if(!miniDone){$('minimap').innerHTML=MAPSVG;const s=$('minimap').querySelector('svg');s.setAttribute('width','734');s.setAttribute('height','661');miniDone=true}}
 /* ---------- lista ---------- */
 let listFocus=null;
 function openList(cat){listFocus=cat;go('list')}
